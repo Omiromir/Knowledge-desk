@@ -41,7 +41,8 @@ def metrics(cases: list[dict]) -> dict:
                      + cached_tokens * PRICING["per_million_cached_input"]
                      + output_tokens * PRICING["per_million_output"]) / 1_000_000
     incomplete_usage = len(usage) != len(responses) or any(case["error_code"] for case in cases)
-    correct_refusals = [case for case in negative if case["result"] and not case["result"]["answerable"]
+    correct_refusals = [case for case in negative if not case["error_code"]
+                        and case["result"] and not case["result"]["answerable"]
                         and not case["result"]["citations"] and (case.get("manual_review") or {}).get("grade") == "pass"]
     return {
         "cases": len(cases), "positive_cases": len(positive), "negative_cases": len(negative),

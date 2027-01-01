@@ -59,6 +59,15 @@ def test_provider_errors_never_confirm_answers():
     assert row["confirmed_answer_precision"] == 0.0
 
 
+def test_provider_errors_do_not_count_as_correct_refusals():
+    row = metrics([
+        case(answerable=False, result=False),
+        case(answerable=False, result=False, grade="pass", error="provider_error"),
+    ])
+    assert row["correct_refusals"] == 1
+    assert row["refusal_recall"] == 0.5
+
+
 def test_empty_report_is_rejected():
     with pytest.raises(ValueError, match="at least one case"):
         summarize({"cases": []})
