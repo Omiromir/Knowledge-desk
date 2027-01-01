@@ -1,7 +1,7 @@
 import pytest
 
 from backend.eval_rag import result_digest
-from backend.report_rag_eval import metrics
+from backend.report_rag_eval import metrics, summarize
 
 
 def case(*, answerable=True, result=True, grade="pass", duration=100, found=True, error=None):
@@ -43,3 +43,22 @@ def test_stale_review_is_rejected():
     row["manual_review"]["result_sha256"] = "old"
     with pytest.raises(ValueError, match="Stale review"):
         metrics([row])
+
+
+def test_manual_pass_requires_a_returned_answer():
+    row = metrics([case(), case(result=False), case(result=None)])
+    assert row["manual_passes"] == 3
+    assert row["returned_positive_answers"] == row["confirmed_answers"] == 1
+    assert row["confirmed_answer_precision"] == 1.0
+
+
+def test_provider_errors_never_confirm_answers():
+    row = metrics([case(result=None, error="provider_timeout"), case(error="provider_error")])
+    assert row["errors"] == {"provider_timeout": 1, "provider_error": 1}
+    assert row["confirmed_answers"] == 0
+    assert row["confirmed_answer_precision"] == 0.0
+
+
+def test_empty_report_is_rejected():
+    with pytest.raises(ValueError, match="at least one case"):
+        summarize({"cases": []})

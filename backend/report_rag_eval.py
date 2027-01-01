@@ -14,6 +14,8 @@ PRICING = {"date": "2026-11-20", "currency": "USD", "per_million_input": 0.40,
 
 
 def metrics(cases: list[dict]) -> dict:
+    if not cases:
+        raise ValueError("Report must contain at least one case")
     positive = [case for case in cases if case["answerable"]]
     negative = [case for case in cases if not case["answerable"]]
     reviews = [case["manual_review"] for case in cases if case.get("manual_review")]
@@ -23,8 +25,12 @@ def metrics(cases: list[dict]) -> dict:
         if case["result"] and result_digest(case["result"]) != case["result_sha256"]:
             raise ValueError(f"Result hash mismatch for {case['id']}")
     durations = sorted(case["duration_ms"] for case in cases)
-    successful_answers = [case for case in positive if (case.get("manual_review") or {}).get("grade") == "pass"]
     actual_answers = [case for case in cases if case["result"] and case["result"]["answerable"]]
+    successful_answers = [
+        case for case in actual_answers
+        if case["answerable"] and not case["error_code"]
+        and (case.get("manual_review") or {}).get("grade") == "pass"
+    ]
     sources = [(set(case["expected_doc_ids"]), {hit["doc_id"] for hit in case["retrieved"]}) for case in positive]
     responses = [case[field] for case in cases for field in ("provider", "verification_provider") if case.get(field)]
     usage = [row["usage"] for row in responses if row.get("usage")]
